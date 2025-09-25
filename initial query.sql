@@ -1,9 +1,14 @@
--- initial query.sql
--- This script sets up the 'DataWarehouse' database in SQL Server.
--- It drops the database if it exists, recreates it, and creates three schemas: bronze, silver, and gold.
--- Use this script to initialize the database for a data warehousing environment.
-
--- Warning: Running this script if the database is already exists, the whole database will vaninsh
+/*
+=======================================================================
+Script: initial query.sql
+Purpose: Recreate the 'DataWarehouse' database and bootstrap the Medallion
+	 schemas (bronze, silver, gold) for downstream processing layers.
+Usage : Run in the master database context when you need a clean rebuild of
+	the warehouse environment.
+Caution: This script force-drops the existing 'DataWarehouse' database and
+	 will permanently remove all objects and data within it.
+=======================================================================
+*/
 USE master;
 GO
 

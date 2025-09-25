@@ -1,3 +1,15 @@
+/*
+=======================================================================
+Script: EDA/advanced_analysis.sql
+Purpose: Deliver deeper analytical queries (trends, cumulative metrics,
+	 segmentation) to uncover performance drivers within gold data.
+Usage : Execute sections selectively to generate advanced insights for
+	notebooks, dashboards, or stakeholder storytelling.
+Notes : Leverages window functions, common table expressions, and custom
+	segmentation logic; adjust thresholds to fit evolving needs.
+=======================================================================
+*/
+
 -- Trends analysis
 -- sales performance over time
 SELECT

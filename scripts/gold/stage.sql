@@ -1,3 +1,15 @@
+/*
+=======================================================================
+Script: scripts/gold/initialize.sql
+Purpose: Materialize gold-layer dimensional views (customers, products) and
+	 the fact_sales view that power analytics and reporting.
+Usage : Run after silver data is refreshed to expose curated star-schema
+	entities for BI tooling and downstream SQL notebooks.
+Notes : Filters historical product records and harmonizes keys via joins
+	on silver transformations.
+=======================================================================
+*/
+
 CREATE VIEW gold.dim_customers as
 SELECT 
 	ROW_NUMBER() OVER(ORDER BY ci.cst_id) as customer_key,

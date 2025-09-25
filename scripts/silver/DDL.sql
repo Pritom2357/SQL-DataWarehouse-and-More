@@ -1,3 +1,14 @@
+/*
+=======================================================================
+Script: scripts/silver/DDL.sql
+Purpose: Provision the cleansed silver-layer tables that capture curated
+     versions of CRM and ERP entities with audit metadata.
+Usage : Execute when (re)initializing the silver schema to ensure table
+    definitions align with downstream transformation expectations.
+Notes : Drops existing tables for idempotent rebuilds and stamps each row
+    with a data warehouse create timestamp.
+=======================================================================
+*/
 
 IF OBJECT_ID('silver.crm_cust_info', 'U') IS NOT NULL
     DROP TABLE silver.crm_cust_info;

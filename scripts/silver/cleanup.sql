@@ -1,3 +1,15 @@
+/*
+=======================================================================
+Script: scripts/silver/cleanup.sql
+Purpose: Profile bronze customer data to diagnose quality issues and
+	 prototype cleansing logic prior to silver layer promotion.
+Usage : Run ad-hoc during data wrangling to inspect duplicates, whitespace,
+	and standardization rules before codifying them in stored procs.
+Notes : Complements the productionized transformations in entry.sql by
+	surfacing investigative queries and reference patterns.
+=======================================================================
+*/
+
 -- See if the primary key has duplicates
 
 SELECT 

@@ -1,4 +1,15 @@
-﻿CREATE OR ALTER PROCEDURE bronze.load_bronze AS
+﻿/*
+=======================================================================
+Script: scripts/bronze/bulk insert.sql
+Purpose: Load raw CRM and ERP CSV extracts into bronze staging tables using
+	 high-throughput BULK INSERT operations.
+Usage : Execute to refresh the bronze layer after landing new source files.
+Notes : Assumes local file paths for the CSV assets and truncates staging
+	tables prior to ingest. Logged duration aids operational monitoring.
+=======================================================================
+*/
+
+CREATE OR ALTER PROCEDURE bronze.load_bronze AS
 BEGIN
 	DECLARE @start_time DATETIME, @end_time DATETIME;
 	BEGIN TRY

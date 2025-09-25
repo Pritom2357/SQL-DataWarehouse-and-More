@@ -1,3 +1,15 @@
+/*
+=======================================================================
+Script: EDA/explore.sql
+Purpose: Provide exploratory SQL queries for understanding gold-layer
+	 dimensional models, key metrics, and data distributions.
+Usage : Run interactively to inspect schema metadata, distinct dimensions,
+	and headline KPIs while familiarizing yourself with the warehouse.
+Notes : Organized into themed sections (dimensions, measures, rankings)
+	to accelerate ad-hoc analysis and dashboard prototyping.
+=======================================================================
+*/
+
 -- Explore all objects in the database
 
 -- explore tables

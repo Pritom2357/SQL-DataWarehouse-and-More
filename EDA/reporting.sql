@@ -1,4 +1,16 @@
 /*
+=======================================================================
+Script: EDA/reporting.sql
+Purpose: Create analytical reporting assets in the gold layer, including a
+         customer-centric view with precomputed KPIs for BI consumption.
+Usage : Execute to (re)compile the `gold.report_customer` view and run the
+        sample select to validate its output.
+Notes : Supplements the standardized header below with detailed report
+        highlights for quick stakeholder reference.
+=======================================================================
+*/
+
+/*
 =====================================================================
 Customer Report
 =====================================================================

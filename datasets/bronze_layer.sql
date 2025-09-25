@@ -1,3 +1,14 @@
+/*
+=======================================================================
+Script: datasets/bronze_layer.sql
+Purpose: Define the raw bronze-layer landing tables that mirror the source
+     CRM and ERP datasets prior to any cleansing or transformation.
+Usage : Run after creating schemas to (re)build bronze staging tables with
+    structures aligned to the CSV source files.
+Notes : Each CREATE TABLE is preceded by a drop to keep the landing zone
+    idempotent for iterative development.
+=======================================================================
+*/
 
 IF OBJECT_ID('bronze.crm_cust_info', 'U') IS NOT NULL
     DROP TABLE bronze.crm_cust_info;

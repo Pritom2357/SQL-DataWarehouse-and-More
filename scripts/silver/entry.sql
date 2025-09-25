@@ -1,3 +1,15 @@
+/*
+=======================================================================
+Script: scripts/silver/entry.sql
+Purpose: Curate bronze data into the silver layer by standardizing values,
+	 resolving duplicates, and deriving normalized business attributes.
+Usage : Execute the silver.load_silver procedure after refreshing bronze to
+	populate clean, analysis-ready tables feeding the gold layer.
+Notes : Implements key business rules (trim, gender expansion, date casting,
+	cost corrections) and keeps tables synchronized via truncate/insert.
+=======================================================================
+*/
+
 -- crm_cust_info
 
 CREATE OR ALTER PROCEDURE silver.load_silver AS
