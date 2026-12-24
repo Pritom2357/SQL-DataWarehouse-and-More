@@ -1,112 +1,85 @@
-# Data Warehouse + EDA Project
+# Sales Data Warehouse
 
-This project is my attempt at building a modern SQL Server–based data warehouse, following the **Medallion architecture** (bronze → silver → gold). The goal? Take raw CRM and ERP exports, turn them into analytics-ready tables (dimensions + facts), and then explore them with reproducible SQL notebooks.
+![Two charts: bikes are a quarter of items sold but almost all of the money, and 9% of customers bring 37% of sales](docs/cover.jpg)
 
----
+A SQL Server project that takes six messy exports from a bike shop's systems, cleans them, joins them, and answers plain business questions such as "what earns the money?" and "which customers matter most?".
 
-## What even is a data warehouse?
+## The problem
 
-A data warehouse is basically the **central brain** of analytics. Instead of keeping data scattered across different apps, you pull everything into one place that’s optimized for analysis (not transactions). Once there, you can run reporting, BI dashboards, or dig into historical trends without messing with the production systems.
+A shop's data usually sits in more than one system. Here, one system (the CRM) holds customers, products and sales. Another (the ERP) holds birthdays, countries and product categories. They do not agree with each other:
 
----
+- the same customer appears more than once
+- the same country is written in several ways, for example `US`, `USA` and `United States`
+- customer IDs have a different format in each system
+- some sales have a missing price, or a total that does not match quantity × price
+- some order dates are not real dates
 
-## Types or Architecture:
-![architecture_image](./image.png)
+If you add up numbers straight from these files, you get answers you cannot trust.
 
-Will be following Medallion Approach in here.
+## The solution
 
-## Repo structure
+The data moves through three steps, and each step has one job.
 
-Here’s how I organized things:
+| Step | What happens | Like in a kitchen |
+| --- | --- | --- |
+| **Bronze** | Load the files exactly as they came | Groceries on the counter |
+| **Silver** | Remove duplicates, fix spellings, dates and totals | Washed and chopped |
+| **Gold** | Join everything into customers, products and sales | Ready to serve |
 
-| Path                   | What it’s for                                                                                           | Key SQL bits                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `initial query.sql`    | Bootstraps the whole warehouse from scratch. Drops & recreates the `DataWarehouse` + medallion schemas. | Safety-first reset script.                               |
-| `datasets/`            | Raw source files                                                         | `scripts/bronze_layer.sql` mirrors the CSV schema.      |
-| `datasets/source_crm/` | CRM extracts – customers, products, sales.                                                              | `cust_info.csv`, `prd_info.csv`, `sales_details.csv`.    |
-| `datasets/source_erp/` | ERP master data – demographics, locations, product categories.                                          | `CUST_AZ12.csv`, `LOC_A101.csv`, `PX_CAT_G1V2.csv`.      |
-| `scripts/bronze/`      | Loading raw files into staging.                                                                         | `bulk insert.sql`, `bronze_layer.sql`.                   |
-| `scripts/silver/`      | Cleaning + standardizing before analytics.                                                              | `DDL.sql`, `entry.sql`, `cleanup.sql`.                   |
-| `scripts/gold/`        | Building gold-layer dimensional views.                                                                  | `stage.sql`.                                        |
-| `EDA/`                 | Notebook-style exploration scripts.                                                                     | `explore.sql`, `advanced_analysis.sql`, `reporting.sql`. |
-| `image.png`            | Quick cheat-sheet comparing Inmon, Kimball, Data Vault, and Medallion.                                  | —                                                        |
+![How the six source files flow through bronze, silver and gold](docs/data-flow.png)
 
----
+## The thinking behind it
 
-## Medallion data flow
+- **Keep the raw copy.** Bronze is never edited. If a cleaning rule turns out to be wrong, I can fix the rule and run it again without asking for the files again.
+- **Clean once, use everywhere.** Every report reads from gold, so two reports cannot disagree because each cleaned the data in its own way.
+- **Let one system fill the other's gaps.** The CRM did not know the gender of 4,569 customers. The ERP knew almost all of them.
+- **One sales table in the middle, with customers and products around it.** This layout is called a star schema. It keeps questions like "sales by country" short to write.
 
-![Medallion_dataflow](./image%20copy.png)
+## The results
 
-* **Bronze** → dump everything raw, no judgment.
-* **Silver** → fix casing, dedupe, standardize IDs, etc.
-* **Gold** → dimensional views (facts + dims) ready for BI dashboards.
+**What the cleaning changed**
 
----
+| | Before | After |
+| --- | --- | --- |
+| Customer rows | 18,494 | 18,484 (duplicates and blanks removed) |
+| Customers with unknown gender | 4,569 | 15 |
+| Ways of writing a country | 10 | 7 (six countries and "n/a") |
+| Sales rows with a wrong or missing total or price | 35 | 0 |
 
-## Datasets at a glance
+**What the data says** (December 2010 to January 2014, 27,659 orders)
 
-| File                | Rows   | Columns | Notes                                                |
-| ------------------- | ------ | ------- | ---------------------------------------------------- |
-| `cust_info.csv`     | 18,494 | 7       | CRM customer profiles. Messy casing + marital flags. |
-| `prd_info.csv`      | 398    | 8       | Product catalog snapshots, effective dates included. |
-| `sales_details.csv` | 60,399 | 9       | Transaction-level orders.                            |
-| `CUST_AZ12.csv`     | 18,484 | 3       | ERP demographics keyed by ERP IDs.                   |
-| `LOC_A101.csv`      | 18,485 | 2       | Country mappings with messy abbreviations.           |
-| `PX_CAT_G1V2.csv`   | 37     | 4       | Product categories.                                  |
+- **Bikes bring 96% of the money** but are only a quarter of the items sold. Accessories are 60% of the items and 2% of the money.
+- **9% of customers bring 37% of sales.** These are people who have been buying for a year or more and have spent over 5,000.
+- **The United States and Australia are almost equal**, at about 9.2 and 9.1 million each out of 29.4 million in total.
+- **2013 was the big year**: 16.3 million, against 5.8 million in 2012.
 
+| Items sold against money earned | Customers against money earned |
+| --- | --- |
+| ![Bikes, accessories and clothing](docs/categories.png) | ![Customer groups](docs/segments.png) |
 
-Relationships:
+> **How these numbers were checked.** The same steps were rebuilt in DuckDB, a small database that needs no server, and the numbers were read from there. That check also turned up three mistakes in the SQL Server scripts (gender and marital status were swapped, a running total restarted every month, and customers at exactly 5,000 fell in the wrong group). They are corrected in this repo, but the corrected scripts have not been run on SQL Server yet.
 
-* CRM and ERP customer IDs don’t match 1:1 — silver fixes that with standardization.
-* Product categories come from parsing CRM keys and linking them with ERP refs.
-* Sales facts tie back to both customers and products → classic star schema.
+## Run it yourself
 
----
+You need SQL Server and SQL Server Management Studio.
 
-## SQL asset catalog
+> ⚠️ `initial query.sql` **deletes** any database called `DataWarehouse` before it creates a new one.
 
-| File                             | Layer     | What it does                                          |
-| -------------------------------- | --------- | ----------------------------------------------------- |
-| `initial query.sql`              | Admin     | Nukes + rebuilds DB & schemas.                        |
-| `scripts/bronze_layer.sql`      | Bronze    | DDL for raw staging tables.                           |
-| `scripts/bronze/bulk insert.sql` | Bronze    | Procedure `bronze.load_bronze` to bulk-load CSVs.     |
-| `scripts/silver/DDL.sql`         | Silver    | Creates curated tables w/ audit columns.              |
-| `scripts/silver/entry.sql`       | Silver    | `silver.load_silver`: trims, dedupes, fixes.          |
-| `scripts/silver/cleanup.sql`     | Silver QA | Spot-checks bronze messiness.                         |
-| `scripts/silver/SQLQuery3.sql`   | Bronze QA | Quick “first 10 rows” checks.                         |
-| `scripts/gold/initialize.sql`    | Gold      | Builds `dim_customers`, `dim_products`, `fact_sales`. |
-| `EDA/explore.sql`                | EDA       | Basic KPIs + schema exploration.                      |
-| `EDA/advanced_analysis.sql`      | EDA       | Trends, segmentation, rankings.                       |
-| `EDA/reporting.sql`              | Reporting | Customer KPI view for BI dashboards.                  |
+1. Copy the `datasets` folder to `C:\DataWarehouse\datasets`, or change the paths in `scripts/bronze/bulk insert.sql`.
+2. Run `initial query.sql` to create the database.
+3. Run `datasets/bronze_layer.sql`, then `scripts/bronze/bulk insert.sql` to load the raw files.
+4. Run `scripts/silver/DDL.sql`, then `scripts/silver/entry.sql` to clean them.
+5. Run `scripts/gold/stage.sql` to build the final tables. Then open anything in `EDA/` and start asking questions.
 
----
+## What is in each folder
 
-## How to actually run this
+| Folder | Contents |
+| --- | --- |
+| `datasets/` | The six source files and the raw table definitions |
+| `scripts/` | The bronze, silver and gold steps |
+| `EDA/` | The questions: basic totals, trends over time, customer groups, and a customer report |
+| `docs/` | Charts and diagrams, including [a comparison of warehouse designs](docs/architecture-options.png) |
 
-1. **Bootstrap**
-   Run `initial query.sql` → `scripts/bronze_layer.sql`.
-2. **Load raw data**
-   Adjust file paths → run `bronze.load_bronze`.
-3. **Silver cleanup**
-   Run `DDL.sql` once → call `silver.load_silver`.
-4. **Gold views**
-   Run `initialize.sql` to refresh fact/dim views.
-5. **Explore & report**
-   Play with `explore.sql` and `advanced_analysis.sql`.
-  
+## Credits
 
----
-
-## EDA goodies
-
-* `explore.sql` → quick schema + KPIs.
-* `advanced_analysis.sql` → trends, running totals, segmentations.
-* `reporting.sql` → pre-aggregated customer KPIs (recency, frequency, monetary value).
-
----
-
-## References
-
-* [YouTube series I followed](https://www.youtube.com/playlist?list=PLNcg_FV9n7qZY_2eAtUzEUulNjTJREhQe)
-* [Medallion architecture](https://learn.microsoft.com/en-us/azure/databricks/lakehouse/medallion)
-
+I built this while following [this YouTube series](https://www.youtube.com/playlist?list=PLNcg_FV9n7qZY_2eAtUzEUulNjTJREhQe) to learn data warehousing. The three-step design is known as the [medallion architecture](https://learn.microsoft.com/en-us/azure/databricks/lakehouse/medallion).

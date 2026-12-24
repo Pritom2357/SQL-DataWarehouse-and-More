@@ -27,7 +27,7 @@ ORDER BY DATETRUNC(month, order_date)
 SELECT
 months,
 total_sales,
-SUM(total_sales) OVER(PARTITION BY months ORDER BY months) as running_total,
+SUM(total_sales) OVER(ORDER BY months) as running_total,
 AVG(avg_price) OVER(ORDER BY months) as moving_average_price
 FROM
 (
@@ -140,7 +140,7 @@ customer_key,
 total_spending,
 lifespan,
 CASE WHEN lifespan >= 12 AND total_spending > 5000 THEN 'VIP'
-	 WHEN lifespan >= 12 AND total_spending < 5000 THEN 'Regular'
+	 WHEN lifespan >= 12 AND total_spending <= 5000 THEN 'Regular'
 	 ELSE 'New'
 END status
 FROM analysis) t

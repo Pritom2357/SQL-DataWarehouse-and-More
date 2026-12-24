@@ -75,7 +75,7 @@ CREATE VIEW gold.report_customer AS
 	customer_name,
 	age,
 	CASE WHEN lifespan >= 12 AND total_sales > 5000 THEN 'VIP'
-		 WHEN lifespan >= 12 AND total_sales < 5000 THEN 'Regular'
+		 WHEN lifespan >= 12 AND total_sales <= 5000 THEN 'Regular'
 		 ELSE 'New'
 	END customer_segment,
 	CASE WHEN age < 20 THEN 'Under 20'
